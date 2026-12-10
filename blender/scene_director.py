@@ -81,7 +81,7 @@ def is_interior_cutaway_frame(chapter: int, lf: int) -> bool:
         return True
     if chapter == 3 and 1750 <= lf <= 2350:
         return True
-    if chapter == 5 and 1550 <= lf <= 2150:
+    if chapter == 5 and 1601 <= lf <= 2199:
         return True
     return False
 
@@ -111,7 +111,7 @@ def direct_camera_for_frame(cam, craft, cockpit, eva, st: dict, interior_active:
             local_tgt = Vector((-0.35, 1.28, 1.38))
             cam.data.lens = 42.0
         else:
-            u_in = (lf - 1550) / 600.0
+            u_in = (lf - 1601) / 598.0
             local_pos = Vector((0.0, 0.35 + 0.55 * u_in, 1.55))
             local_tgt = Vector((0.0, 5.5, 1.42))
             cam.data.lens = 26.0
@@ -186,9 +186,9 @@ def direct_camera_for_frame(cam, craft, cockpit, eva, st: dict, interior_active:
             cam.data.lens = 35.0
             pos = Vector((44.0 - 8.0 * u_shot + jx, -66.0 + 10.0 * u_shot, 7.0 + jz))
             target = ship_pos + Vector((0.0, 0.0, 15.0))
-        elif lf < 1550:
+        elif lf <= 1600:
             # Touchdown impact & 6,000-particle dual-class ballistic ejecta sweeping past lens
-            u_td = (lf - 1200) / 350.0
+            u_td = (lf - 1200) / 400.0
             cam.data.lens = 24.0
             pos = Vector((34.0 + 5.0 * u_td + jx * 2.5, -52.0 - 6.0 * u_td, 3.0 + 1.5 * u_td + jz * 2.5))
             target = Vector((0.0, 0.0, 14.0))

@@ -1,8 +1,13 @@
-"""RED HORIZON V8 MASTERPIECE — 20-Worker GitHub Actions Performance & Render Time Estimator.
+"""RED HORIZON V10.4 — Ultra-Safe 10-Stage (<=100 f/w) × 20-Worker GitHub Actions Render Time Estimator.
 Models Cycles CPU + OpenImageDenoise + Rust mars_post wall-clock time per shard on
 Ubuntu 26.04 GitHub Runners (4 vCPU, 16 GB RAM, 345 min safety ceiling)."""
 import argparse
 import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stage_map import STAGES, get_stage_info
 
 PRESETS = {
     "preview_720p_60fps": {"res_x": 1280, "res_y": 720, "samples": 20, "base_sec_per_frame_4vcpu": 18.0},
@@ -10,40 +15,36 @@ PRESETS = {
     "master_4k_60fps":    {"res_x": 3840, "res_y": 2160, "samples": 64, "base_sec_per_frame_4vcpu": 195.0},
 }
 
-# Volume/terrain raymarch complexity multipliers per chapter
 CHAPTER_COMPLEXITY = {
-    1: 1.05,  # Earth 3-shell + Orbital Gateway + Vacuum Plume
-    2: 0.72,  # Deep space + Mars globe (fastest!)
+    1: 1.12,  # Earth 3-shell + Orbital Gateway + Aurora + Vacuum Plume
+    2: 0.72,  # Deep space + Mars globe + Phobos (fastest!)
     3: 1.28,  # 64^3 CFD Mach-28 Bow-Shock Plasma + Cockpit Cutaway
     4: 1.22,  # Jezero 16-bit DEM + 12k boulders + SRP Mach Diamonds + Dust Devils
-    5: 1.32,  # Full Jezero DEM + Mie Blue Sunset + Dust Devils + 6k Regolith + EVA Spotlights
+    5: 1.32,  # Full Jezero DEM + Mie Blue Sunset + Dust Devils + 6k Regolith + EVA + Habitat
 }
 
-def estimate_plan(chapter: int, preset_name: str, workers: int = 20, frames: int = 3600):
+def estimate_stage(stage_id: int, preset_name: str, workers: int = 20):
+    info = get_stage_info(stage_id)
     p = PRESETS[preset_name]
-    mult = CHAPTER_COMPLEXITY.get(chapter, 1.0)
-    frames_per_worker = frames // workers
+    mult = CHAPTER_COMPLEXITY[info["chapter"]]
+    frames_per_worker = info["frames"] // workers
 
-    # Cycles CPU render time + Rust mars_post (Kodak Halation + Panavision Flare + Grain ~0.45s/frame)
     sec_per_frame = p["base_sec_per_frame_4vcpu"] * mult + 0.45
     worker_min = (frames_per_worker * sec_per_frame) / 60.0
-    stage1_min = 4.5  # Rust workspace build (cached ~1m) + 4K TexGen + 4 CFD Volumes + Audio
-    stage3_min = 3.5  # Download 20 shards + Sidechain Narration + 10-bit x264 Master
-    total_wall_min = stage1_min + worker_min + stage3_min
+    total_wall_min = 4.5 + worker_min + 3.0
     fits_github_limit = worker_min < 330.0
 
     return {
-        "chapter": chapter,
-        "preset": preset_name,
-        "resolution": f"{p['res_x']}x{p['res_y']}",
-        "samples": p["samples"],
-        "workers": workers,
+        "stage": stage_id,
+        "chapter": info["chapter"],
+        "frame_range": f"{info['start']}..{info['end']}",
+        "stage_frames": info["frames"],
+        "duration_sec": round(info["duration_sec"], 1),
         "frames_per_worker": frames_per_worker,
         "est_sec_per_frame": round(sec_per_frame, 1),
         "est_worker_minutes": round(worker_min, 1),
         "est_total_wall_minutes": round(total_wall_min, 1),
         "github_6h_limit_safe": fits_github_limit,
-        "recommended_shards_if_over": workers if fits_github_limit else max(workers, int((frames * sec_per_frame / 60.0) / 260.0) + 1),
     }
 
 def main():
@@ -53,20 +54,20 @@ def main():
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
-    plans = [estimate_plan(ch, args.preset, args.workers) for ch in range(1, 6)]
+    plans = [estimate_stage(s, args.preset, args.workers) for s in sorted(STAGES.keys())]
     if args.json:
         print(json.dumps(plans, indent=2))
         return
 
-    print(f"RED HORIZON V8 — {args.workers}-Worker Ubuntu 26.04 Render Plan ({args.preset})")
-    print("-" * 86)
-    print(f"{'Chapter':<10} {'Frames/W':<10} {'Sec/Frame':<12} {'Worker (m)':<12} {'Total Wall':<12} {'6h Safe?'}")
-    print("-" * 86)
+    print(f"RED HORIZON V10.4 — Ultra-Safe 10-Stage (<=100 f/w) × {args.workers}-Worker Ubuntu 26.04 Plan ({args.preset})")
+    print("-" * 92)
+    print(f"{'Stage':<8} {'Ch':<4} {'Frames':<12} {'F/Worker':<10} {'Sec/F':<8} {'Worker (m)':<12} {'Total':<10} {'6h Safe?'}")
+    print("-" * 92)
     for pl in plans:
-        safe = "YES" if pl["github_6h_limit_safe"] else f"NO (use {pl['recommended_shards_if_over']} shards)"
+        safe = "YES (SAFE)" if pl["github_6h_limit_safe"] else "NO"
         print(
-            f"Ch {pl['chapter']:<7} {pl['frames_per_worker']:<10} {pl['est_sec_per_frame']:<12} "
-            f"{pl['est_worker_minutes']:<12} {pl['est_total_wall_minutes']:<10}m  {safe}"
+            f"Stg {pl['stage']:<4} {pl['chapter']:<4} {pl['frame_range']:<12} {pl['frames_per_worker']:<10} "
+            f"{pl['est_sec_per_frame']:<8} {pl['est_worker_minutes']:<12} {pl['est_total_wall_minutes']:<8}m  {safe}"
         )
 
 if __name__ == "__main__":

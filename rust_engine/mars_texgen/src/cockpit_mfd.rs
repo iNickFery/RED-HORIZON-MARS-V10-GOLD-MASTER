@@ -389,7 +389,7 @@ pub fn bake_cockpit_mfd_suite(out_dir: &Path, chapter: usize, sim_path: Option<&
     let cutaway_start: Option<usize> = match chapter {
         1 => Some(1650),
         3 => Some(1750),
-        5 => Some(1550),
+        5 => Some(1601),
         _ => None,
     };
 

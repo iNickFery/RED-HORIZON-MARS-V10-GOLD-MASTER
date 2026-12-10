@@ -76,7 +76,7 @@ SCRIPT_BY_CHAPTER = {
         (16.0, 23.8,
          "Touchdown in Jezero Crater. Six thousand ballistic grains of basalt and hematite arc through Martian gravity — then vanish into silence.",
          "تماس با خاک دهانه جیزرو. شش هزار ذره بالستیک بازالت و هماتیت در گرانش مریخ قوس می‌زنند و در سکوت فرومی‌نشینند."),
-        (26.5, 35.0,
+        (27.0, 35.4,
          "On the flight deck, the engines cool. Beyond the armoured glass, an alien afternoon begins to fade.",
          "در عرشه پرواز، موتورها خاموش و سرد می‌شوند؛ آن‌سوی شیشه‌های زرهی، عصر جهانی بیگانه آرام آرام رنگ می‌بازد."),
         (39.0, 48.2,

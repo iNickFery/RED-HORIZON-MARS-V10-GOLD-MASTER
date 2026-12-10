@@ -341,7 +341,7 @@ def set_cockpit_visibility(cockpit, craft, interior_active: bool):
 def update_cockpit_mfd_frame(cockpit: dict, tex_dir: str, chapter: int, local_frame: int):
     """Swaps the 2K Glass Cockpit MFD texture live from the Rust 60-frame animated sequence."""
     import os
-    cutaway_starts = {1: 1650, 3: 1750, 5: 1550}
+    cutaway_starts = {1: 1650, 3: 1750, 5: 1601}
     start_f = cutaway_starts.get(chapter)
     if start_f is None:
         return

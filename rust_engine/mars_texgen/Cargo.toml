@@ -1,0 +1,10 @@
+[package]
+name = "mars_texgen"
+version = "6.0.0"
+edition = "2021"
+
+[dependencies]
+rayon = "1.10"
+png = "0.17"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

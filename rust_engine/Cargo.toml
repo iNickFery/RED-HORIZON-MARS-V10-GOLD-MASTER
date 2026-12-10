@@ -1,0 +1,10 @@
+[workspace]
+members = ["mars_physics", "mars_audio", "mars_texgen", "mars_volume", "mars_post"]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

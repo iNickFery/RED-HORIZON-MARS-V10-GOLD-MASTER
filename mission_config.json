@@ -1,0 +1,23 @@
+{
+  "mission_name": "RED HORIZON: 210 Days to Dust",
+  "spacecraft_id": "ARES-IX",
+  "physics": {
+    "leo_altitude_km": 408.0,
+    "transfer_days": 210.0,
+    "entry_velocity_ms": 7250.0,
+    "entry_flight_path_deg": -12.8,
+    "entry_mass_kg": 165000.0,
+    "tps_emissivity": 0.86,
+    "nose_radius_m": 4.5,
+    "regolith_particles": 6000
+  },
+  "cinematography": {
+    "agx_exposure": -0.22,
+    "cam_shake_multiplier": 1.0,
+    "lens_scale": 1.0,
+    "kodak_grain": 0.015,
+    "kodak_halation": 0.24,
+    "panavision_lens_flare": 0.22,
+    "enable_dust_devils": true
+  }
+}

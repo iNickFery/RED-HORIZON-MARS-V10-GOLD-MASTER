@@ -126,8 +126,8 @@ pub fn bake_eva_suit_fabric(out_dir: &Path, size: usize) {
                 // Ripstop Kevlar/Nomex cross-hatch micro-weave
                 let wx = ((u * 260.0).sin() * 0.5 + 0.5).powi(2);
                 let wy = ((v * 260.0).sin() * 0.5 + 0.5).powi(2);
-                let rip_x = if (u * 42.0).fract() < 0.08 { 0.35 } else { 0.0 };
-                let rip_y = if (v * 42.0).fract() < 0.08 { 0.35 } else { 0.0 };
+                let rip_x: f64 = if (u * 42.0).fract() < 0.08 { 0.35 } else { 0.0 };
+                let rip_y: f64 = if (v * 42.0).fract() < 0.08 { 0.35 } else { 0.0 };
                 let weave = 0.5 * (wx + wy) + (rip_x + rip_y).min(0.45);
 
                 // Martian iron-oxide dust clings to lower suit knees & boots (v < 0.38)

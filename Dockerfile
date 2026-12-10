@@ -20,13 +20,11 @@ RUN pip3 install --break-system-packages --no-cache-dir edge-tts || true
 # Install Rust Toolchain
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 
-# Install Headless Blender 4.3.2
-RUN mkdir -p /opt/blender \
-    && curl -fSL "https://download.blender.org/release/Blender4.3/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
-       | tar -xJ --strip-components=1 -C /opt/blender
-
 WORKDIR /workspace
 COPY . /workspace
+
+# Install Headless Blender 4.3.2 (Multi-Mirror + Apt Fallback)
+RUN sh /workspace/scripts/install_blender.sh "${BLENDER_VERSION}" /opt/blender
 
 # Pre-compile & verify all 5 Rust engines with unit tests
 RUN cd /workspace/rust_engine \

@@ -1,0 +1,50 @@
+name: RED HORIZON V10 GOLD MASTER CI - Rust Unit Tests + Physics Audit + Python Integrity (Ubuntu 26.04)
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-all-engines:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust & Python Test Dependencies on Ubuntu 26.04
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends             curl build-essential pkg-config ca-certificates python3 python3-numpy python3-matplotlib
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: Cache Cargo Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust_engine/target
+          key: ubuntu26-ci-v10-${{ hashFiles('rust_engine/**/Cargo.toml', 'rust_engine/**/*.rs') }}
+
+      - name: Compile & Run Rust Unit Tests Across All 5 Crates
+        working-directory: rust_engine
+        run: |
+          cargo test --workspace
+          cargo build --release --workspace
+
+      - name: End-to-End Scientific Simulation, Preflight Audit & PDF Verification (All 5 Chapters)
+        run: |
+          mkdir -p ci_out
+          for CH in 1 2 3 4 5; do
+            echo "=== Auditing Chapter $CH ==="
+            ./rust_engine/target/release/mars_physics               --chapter "$CH" --config mission_config.json --out "ci_out/sim_ch${CH}.json"
+            python3 scripts/preflight_audit.py               --sim "ci_out/sim_ch${CH}.json" --config mission_config.json --repo .
+            python3 scripts/documentary_script.py               --chapter "$CH" --mode dual_en_fa --out "ci_out/subs_ch${CH}.ass"
+            python3 scripts/generate_mission_report.py               --sim "ci_out/sim_ch${CH}.json" --out "ci_out/dossier_ch${CH}.pdf"
+          done
+          ./rust_engine/target/release/mars_volume --outdir ci_out/volumes
+          ls -lh ci_out ci_out/volumes
+          python3 scripts/benchmark_worker.py --preset cinema_1080p_60fps --workers 20

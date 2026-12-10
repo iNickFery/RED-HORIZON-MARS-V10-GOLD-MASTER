@@ -1,0 +1,256 @@
+name: RED HORIZON V10 GOLD MASTER - 1-Min Chapter (4-Body N-Body + 5 Rust Engines + 20x Ubuntu 26)
+
+on:
+  workflow_dispatch:
+    inputs:
+      chapter:
+        description: "Select 1-Minute Documentary Chapter (1 to 5)"
+        required: true
+        default: "3"
+        type: choice
+        options: ["1", "2", "3", "4", "5"]
+      texture_preset:
+        description: "Rust mars_texgen Baked PBR & HDRI Resolution"
+        required: true
+        default: "4k"
+        type: choice
+        options: ["2k", "4k", "8k"]
+      quality_mode:
+        description: "Cycles Render Resolution & Samples Preset"
+        required: true
+        default: "cinema_1080p_60fps"
+        type: choice
+        options:
+          - preview_720p_60fps
+          - cinema_1080p_60fps
+          - master_4k_60fps
+      narration_lang:
+        description: "Documentary Voiceover Narration Language (Broadcast Sidechain Ducked)"
+        required: true
+        default: "en"
+        type: choice
+        options: ["en", "fa", "none"]
+      subtitle_mode:
+        description: "Cinema Subtitle Track (Persian + English)"
+        required: true
+        default: "dual_en_fa"
+        type: choice
+        options: ["dual_en_fa", "fa", "en", "none"]
+      enable_kodak_post:
+        description: "Run Rust mars_post (Kodak 65mm Halation + 2383 LUT + ISO 500T Grain)"
+        required: true
+        default: true
+        type: boolean
+      enable_hud:
+        description: "Overlay Live NASA/IMAX Scientific Telemetry HUD"
+        required: true
+        default: true
+        type: boolean
+      cinemascope_crop:
+        description: "Apply 2.39:1 Anamorphic CinemaScope Letterbox"
+        required: true
+        default: true
+        type: boolean
+      enable_imax_credits:
+        description: "Overlay IMAX Opening Title (Ch 1) & Scientific End Credits Crawl (Ch 5)"
+        required: true
+        default: true
+        type: boolean
+
+env:
+  FRAMES_PER_CHAPTER: 3600
+  TOTAL_SHARDS: 20
+  BLENDER_VERSION: "4.3.2"
+
+jobs:
+  # ============================================================================
+  # STAGE 1: 5 Rust Engines + Preflight Physics Audit + Live MFD + PDF Dossier
+  # ============================================================================
+  rust-simulation-and-baking:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust Toolchain & Python Science Deps on Ubuntu 26.04
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends             curl build-essential pkg-config ca-certificates python3 python3-matplotlib python3-numpy
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: Cache Cargo Workspace Build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust_engine/target
+          key: ubuntu26-rust-v10-gold-${{ hashFiles('rust_engine/**/Cargo.toml', 'rust_engine/**/*.rs') }}
+
+      - name: Compile All 5 Rust Engines & Execute Stage 1 Astrodynamics + Baking
+        working-directory: rust_engine
+        env:
+          RUSTFLAGS: "-C target-cpu=x86-64-v3"
+        run: |
+          cargo build --release --workspace
+          mkdir -p ../stage_cache/textures ../stage_cache/volumes ../stage_cache/bin
+          cp target/release/mars_post ../stage_cache/bin/mars_post
+          ./target/release/mars_physics             --chapter "${{ inputs.chapter }}"             --config "../mission_config.json"             --out "../stage_cache/sim_ch${{ inputs.chapter }}.json"
+          ./target/release/mars_texgen             --chapter "${{ inputs.chapter }}"             --sim "../stage_cache/sim_ch${{ inputs.chapter }}.json"             --outdir "../stage_cache/textures"             --preset "${{ inputs.texture_preset }}"
+          ./target/release/mars_volume             --outdir "../stage_cache/volumes"
+          ./target/release/mars_audio             --sim "../stage_cache/sim_ch${{ inputs.chapter }}.json"             --out "../stage_cache/score_ch${{ inputs.chapter }}.wav"
+          ls -lh ../stage_cache ../stage_cache/textures ../stage_cache/volumes
+
+      - name: Scientific Preflight Audit, Telemetry HUD, Subtitles & PDF Dossier
+        run: |
+          python3 scripts/preflight_audit.py             --sim "stage_cache/sim_ch${{ inputs.chapter }}.json"             --config mission_config.json             --repo .
+          python3 scripts/build_hud_ass.py             "stage_cache/sim_ch${{ inputs.chapter }}.json"             "stage_cache/hud_ch${{ inputs.chapter }}.ass"
+          python3 scripts/documentary_script.py             --chapter "${{ inputs.chapter }}"             --mode "${{ inputs.subtitle_mode }}"             --out "stage_cache/subs_ch${{ inputs.chapter }}.ass"             --export-md "stage_cache/RED_HORIZON_SCREENPLAY_5MIN.md"
+          python3 scripts/generate_mission_report.py             --sim "stage_cache/sim_ch${{ inputs.chapter }}.json"             --out "stage_cache/RED_HORIZON_CH${{ inputs.chapter }}_PHYSICS_DOSSIER.pdf"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ch${{ inputs.chapter }}-v10-gold-bundle
+          path: stage_cache/**
+          compression-level: 3
+
+  # ============================================================================
+  # STAGE 2: 20-Worker Parallel Cycles Render + Distributed Rust Kodak Finishing
+  # ============================================================================
+  render-matrix:
+    needs: rust-simulation-and-baking
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    container:
+      image: ubuntu:26.04
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ch${{ inputs.chapter }}-v10-gold-bundle
+          path: ./cache
+
+      - name: Install Headless Blender Dependencies (Ubuntu 26.04)
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends             curl xz-utils ca-certificates python3 libxi6 libxxf86vm1 libxfixes3             libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6
+
+      - id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: ubuntu26-blender-${{ env.BLENDER_VERSION }}
+
+      - if: steps.cache-blender.outputs.cache-hit != 'true'
+        name: Download Blender ${{ env.BLENDER_VERSION }}
+        run: |
+          mkdir -p /opt/blender
+          curl -fSL "https://download.blender.org/release/Blender4.3/blender-${BLENDER_VERSION}-linux-x64.tar.xz"             | tar -xJ --strip-components=1 -C /opt/blender
+
+      - name: Render 180-Frame Shard (Cycles CPU + OIDN) & Apply Rust Kodak 65mm Post
+        run: |
+          SHARD=${{ matrix.shard }}
+          PER_SHARD=$(( FRAMES_PER_CHAPTER / TOTAL_SHARDS ))
+          START_FRAME=$(( SHARD * PER_SHARD + 1 ))
+          END_FRAME=$(( (SHARD + 1) * PER_SHARD ))
+
+          case "${{ inputs.quality_mode }}" in
+            preview_720p_60fps)
+              RES_X=1280; RES_Y=720; SAMPLES=20 ;;
+            master_4k_60fps)
+              RES_X=3840; RES_Y=2160; SAMPLES=64 ;;
+            *)
+              RES_X=1920; RES_Y=1080; SAMPLES=44 ;;
+          esac
+
+          mkdir -p "render_shard_${SHARD}"
+          /opt/blender/blender -b --factory-startup --python-exit-code 1 -t 0             --python blender/scene_director.py --             --sim "./cache/sim_ch${{ inputs.chapter }}.json"             --texdir "./cache/textures"             --voldir "./cache/volumes"             --config "./mission_config.json"             --chapter "${{ inputs.chapter }}"             --start "$START_FRAME"             --end "$END_FRAME"             --outdir "render_shard_${SHARD}"             --samples "$SAMPLES"             --res-x "$RES_X"             --res-y "$RES_Y"
+
+          if [ "${{ inputs.enable_kodak_post }}" = "true" ]; then
+            GRAIN=$(python3 -c 'import json; print(json.load(open("mission_config.json"))["cinematography"]["kodak_grain"])')
+            HAL=$(python3 -c 'import json; print(json.load(open("mission_config.json"))["cinematography"]["kodak_halation"])')
+            FLARE=$(python3 -c 'import json; print(json.load(open("mission_config.json"))["cinematography"].get("panavision_lens_flare", 0.22))')
+            chmod +x ./cache/bin/mars_post
+            ./cache/bin/mars_post --dir "render_shard_${SHARD}" --grain "$GRAIN" --halation "$HAL" --flare "$FLARE"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ch${{ inputs.chapter }}-v10-gold-frames-shard-${{ matrix.shard }}
+          path: render_shard_${{ matrix.shard }}/*.png
+          compression-level: 1
+
+  # ============================================================================
+  # STAGE 3: Sidechain Narration Mix + Contact Sheet + 10-bit 60fps Cinema Master
+  # ============================================================================
+  assemble-chapter:
+    needs: render-matrix
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg, Vazirmatn/DejaVu Fonts & Neural TTS on Ubuntu 26.04
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends             ffmpeg fontconfig fonts-dejavu-core fonts-vazirmatn python3 python3-pip espeak-ng
+          pip3 install --break-system-packages --no-cache-dir edge-tts || true
+          fc-cache -f
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ch${{ inputs.chapter }}-v10-gold-bundle
+          path: ./cache
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ch${{ inputs.chapter }}-v10-gold-frames-shard-*
+          path: ./all_frames
+          merge-multiple: true
+
+      - name: Mix Sidechain-Ducked Narration, Build Contact Sheet & Encode 10-bit Master
+        run: |
+          COUNT=$(ls -1 all_frames/frame_*.png | wc -l)
+          echo "Verified frame count: $COUNT / $FRAMES_PER_CHAPTER"
+          if [ "$COUNT" -ne "$FRAMES_PER_CHAPTER" ]; then
+            echo "FATAL: Missing frames!" && exit 1
+          fi
+
+          python3 scripts/build_contact_sheet.py             --frames ./all_frames             --chapter "${{ inputs.chapter }}"             --out "RED_HORIZON_V10_CH${{ inputs.chapter }}_CONTACT_SHEET.png"
+
+          python3 scripts/synthesize_narration.py             --chapter "${{ inputs.chapter }}"             --lang "${{ inputs.narration_lang }}"             --score "cache/score_ch${{ inputs.chapter }}.wav"             --out "cache/master_audio_ch${{ inputs.chapter }}.wav"
+
+          # Convert 16-bit PNG cleanly to high-precision YUV before libass/drawbox, then finalize yuv420p10le
+          VF_CHAIN="format=yuv444p10le"
+          if [ "${{ inputs.cinemascope_crop }}" = "true" ]; then
+            VF_CHAIN="${VF_CHAIN},drawbox=x=0:y=0:w=iw:h=ih*0.125:color=black:t=fill,drawbox=x=0:y=ih*0.875:w=iw:h=ih*0.125:color=black:t=fill"
+          fi
+          if [ "${{ inputs.enable_hud }}" = "true" ]; then
+            VF_CHAIN="${VF_CHAIN},ass=cache/hud_ch${{ inputs.chapter }}.ass"
+          fi
+          if [ "${{ inputs.subtitle_mode }}" != "none" ] && [ -f "cache/subs_ch${{ inputs.chapter }}.ass" ]; then
+            VF_CHAIN="${VF_CHAIN},ass=cache/subs_ch${{ inputs.chapter }}.ass"
+          fi
+          if [ "${{ inputs.enable_imax_credits }}" = "true" ] && [ -f "cache/credits_ch${{ inputs.chapter }}.ass" ]; then
+            VF_CHAIN="${VF_CHAIN},ass=cache/credits_ch${{ inputs.chapter }}.ass"
+          fi
+          VF_CHAIN="${VF_CHAIN},format=yuv420p10le"
+
+          ffmpeg -y             -framerate 60 -start_number 1 -i all_frames/frame_%04d.png             -i "cache/master_audio_ch${{ inputs.chapter }}.wav"             -vf "$VF_CHAIN"             -c:v libx264 -profile:v high10 -pix_fmt yuv420p10le -crf 14 -preset slow             -color_primaries bt709 -color_trc bt709 -colorspace bt709             -c:a aac -b:a 320k -ar 48000             -movflags +faststart             "RED_HORIZON_V10_CH${{ inputs.chapter }}_60FPS.mp4"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RED_HORIZON_V10_CH${{ inputs.chapter }}_60FPS_MASTER
+          path: |
+            RED_HORIZON_V10_CH${{ inputs.chapter }}_60FPS.mp4
+            RED_HORIZON_V10_CH${{ inputs.chapter }}_CONTACT_SHEET.png
+            cache/RED_HORIZON_CH${{ inputs.chapter }}_PHYSICS_DOSSIER.pdf
+            cache/RED_HORIZON_SCREENPLAY_5MIN.md
+          retention-days: 30

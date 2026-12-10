@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RED HORIZON V10 GOLD MASTER — Mission Control & Director Dashboard</title>
+<style>
+  :root {
+    --bg: #060910;
+    --panel: #0d1320;
+    --panel2: #121b2d;
+    --border: #1e2d47;
+    --text: #e8f0ff;
+    --muted: #8ea4c4;
+    --cyan: #2dd7ff;
+    --amber: #ff9b23;
+    --crimson: #ff4238;
+    --emerald: #34eb91;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #101a2e 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .mono { font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, monospace; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  .brand h1 { font-size: 1.25rem; letter-spacing: 2px; color: #fff; }
+  .brand p { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    background: rgba(45, 215, 255, 0.08);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 0.92rem;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas {
+    width: 100%;
+    height: 360px;
+    background: #04070d;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: block;
+  }
+  .tel-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .tel-box {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .tel-box .lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+  .tel-box .val { font-size: 1.02rem; font-weight: 700; color: #fff; margin-top: 3px; }
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .btn {
+    background: rgba(45, 215, 255, 0.14);
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.82rem;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { background: var(--cyan); color: #050a14; }
+  .btn-amber { border-color: var(--amber); color: var(--amber); background: rgba(255, 155, 35, 0.12); }
+  .btn-amber:hover { background: var(--amber); color: #050a14; }
+  .btn-emerald { border-color: var(--emerald); color: var(--emerald); background: rgba(52, 235, 145, 0.12); }
+  .btn-emerald:hover { background: var(--emerald); color: #050a14; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .field {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field label span { color: var(--cyan); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); }
+  select {
+    width: 100%;
+    background: #080d18;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+  }
+  .shots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+  }
+  .shot {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+  }
+  .shot .top { display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: 700; }
+  .shot .tag { font-size: 0.66rem; padding: 2px 6px; border-radius: 4px; background: rgba(45,215,255,0.14); color: var(--cyan); }
+  .shot .tag.cockpit { background: rgba(255,155,35,0.18); color: var(--amber); }
+  .shot .tag.eva { background: rgba(52,235,145,0.18); color: var(--emerald); }
+  pre.cli {
+    background: #04070d;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.78rem;
+    color: var(--emerald);
+    overflow-x: auto;
+    margin-top: 10px;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1 class="mono">RED HORIZON V10 GOLD MASTER // MISSION CONTROL</h1>
+    <p>5-Minute 60fps Mars Documentary Engine · 5 Rust Crates · Blender 4.3 Cycles · 20x Ubuntu 26.04 Workers</p>
+  </div>
+  <div>
+    <span class="badge mono">18,000 FRAMES @ 60FPS</span>
+    <span class="badge mono" style="border-color:var(--amber);color:var(--amber);margin-left:6px;">4-BODY RK4 + 64³ CFD</span>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- LEFT: LIVE 4-BODY HELIOCENTRIC ORBITAL TRANSFER VISUALIZER -->
+  <div class="card">
+    <h2>
+      <span>4-Body Heliocentric Mars Transfer Simulator</span>
+      <span id="dayReadout" class="mono" style="color:var(--amber)">DAY 000 / 210</span>
+    </h2>
+    <canvas id="orbitCanvas" width="760" height="360"></canvas>
+    <div class="controls-row">
+      <button id="playBtn" class="btn mono">PAUSE</button>
+      <input id="daySlider" type="range" min="0" max="210" step="0.5" value="0" style="flex:1">
+    </div>
+    <div class="tel-bar mono">
+      <div class="tel-box"><div class="lbl">Helio Radius</div><div id="telAU" class="val">1.000 AU</div></div>
+      <div class="tel-box"><div class="lbl">Solar Irradiance</div><div id="telIrr" class="val">1361 W/m²</div></div>
+      <div class="tel-box"><div class="lbl">One-Way Comms</div><div id="telComms" class="val">0.0 min</div></div>
+      <div class="tel-box"><div class="lbl">Helio Velocity</div><div id="telVel" class="val">32.7 km/s</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: DIRECTOR & PHYSICS CONFIG BUILDER -->
+  <div class="card">
+    <h2><span>Director & Physics Configuration</span><span class="mono" style="font-size:0.72rem;color:var(--muted)">mission_config.json</span></h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Entry Flight Path Angle <span id="vGamma" class="mono">-12.8°</span></label>
+        <input id="inGamma" type="range" min="-16.0" max="-10.0" step="0.1" value="-12.8">
+      </div>
+      <div class="field">
+        <label>TPS Emissivity (ε) <span id="vEps" class="mono">0.86</span></label>
+        <input id="inEps" type="range" min="0.70" max="0.96" step="0.01" value="0.86">
+      </div>
+      <div class="field">
+        <label>AgX Exposure <span id="vExp" class="mono">-0.22</span></label>
+        <input id="inExp" type="range" min="-1.00" max="0.60" step="0.02" value="-0.22">
+      </div>
+      <div class="field">
+        <label>Camera Shake Scale <span id="vShake" class="mono">1.00x</span></label>
+        <input id="inShake" type="range" min="0.0" max="2.0" step="0.05" value="1.0">
+      </div>
+      <div class="field">
+        <label>Kodak 65mm Halation <span id="vHal" class="mono">0.24</span></label>
+        <input id="inHal" type="range" min="0.00" max="0.60" step="0.02" value="0.24">
+      </div>
+      <div class="field">
+        <label>ISO 500T Film Grain <span id="vGrain" class="mono">0.015</span></label>
+        <input id="inGrain" type="range" min="0.000" max="0.040" step="0.001" value="0.015">
+      </div>
+      <div class="field">
+        <label>Target Chapter (1–5)</label>
+        <select id="selCh">
+          <option value="1">Ch 1 — LEO Gateway & TMI Burn</option>
+          <option value="2">Ch 2 — 4-Body Heliocentric Silence</option>
+          <option value="3" selected>Ch 3 — Mach 28 Wall of Plasma</option>
+          <option value="4">Ch 4 — Supersonic Retropropulsion</option>
+          <option value="5">Ch 5 — Jezero Touchdown & EVA Sunset</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Narration / Subtitles</label>
+        <select id="selLang">
+          <option value="en|dual_en_fa" selected>British EN Voice + EN/FA Subs</option>
+          <option value="fa|fa">Persian FA Voice + FA Subs</option>
+          <option value="none|dual_en_fa">Pure Hans Zimmer Score + Dual Subs</option>
+          <option value="none|none">Pure Score (Clean IMAX Master)</option>
+        </select>
+      </div>
+    </div>
+    <div class="controls-row" style="margin-top:14px;">
+      <button id="dlConfigBtn" class="btn btn-emerald mono">DOWNLOAD mission_config.json</button>
+      <button id="copyCliBtn" class="btn btn-amber mono">COPY GITHUB WORKFLOW CLI</button>
+    </div>
+    <pre id="cliBox" class="cli mono"></pre>
+  </div>
+</div>
+
+<!-- BOTTOM: 20-SHOT IMAX DOCUMENTARY STORYBOARD -->
+<div class="card">
+  <h2><span>Master 21-Shot IMAX Storyboard (00:00 – 05:00 @ 60fps)</span><span class="mono" style="color:var(--muted)">5 CHAPTERS × 3,600 FRAMES</span></h2>
+  <div id="shotsGrid" class="shots-grid"></div>
+</div>
+
+<script>
+const SHOTS = [
+  {ch:1, id:1, time:"00:00–00:20", lens:"28mm", tag:"ORBITAL", cls:"", title:"Gateway Undocking over Earth", desc:"Rotating 12-module centrifuge, Kapton foil & Rayleigh limb."},
+  {ch:1, id:2, time:"00:20–00:27", lens:"24mm", tag:"CFD VAC", cls:"", title:"6-Raptor TMI Ignition", desc:"Wide Prandtl-Meyer vacuum plume & J2 perturbed burn."},
+  {ch:1, id:3, time:"00:27–00:37", lens:"28mm", tag:"COCKPIT", cls:"cockpit", title:"Flight Deck 2.5G Pull", desc:"Live animated 2K MFD & gold visors under TMI load."},
+  {ch:1, id:4, time:"00:37–01:00", lens:"50mm", tag:"ESCAPE", cls:"", title:"Leaving Earth's Gravity Well", desc:"Earth terminator & city lights receding into night."},
+  {ch:2, id:5, time:"01:00–01:20", lens:"18mm", tag:"4-BODY", cls:"", title:"Heliocentric Silence", desc:"55,000-star Radiance HDRI Milky Way & zero thrust."},
+  {ch:2, id:6, time:"01:20–01:40", lens:"85mm", tag:"4K PBR", cls:"", title:"Cryo-Steel Macro Glide", desc:"TIG welds, rivets, ARES-IX stencil & lit crew windows."},
+  {ch:2, id:7, time:"01:40–02:00", lens:"65mm", tag:"PHOBOS", cls:"", title:"Mars & Phobos Reveal", desc:"380-crater 4K Mars globe & Stickney-scarred Phobos."},
+  {ch:3, id:8, time:"02:00–02:20", lens:"35mm", tag:"MACH 28", cls:"", title:"Entry Interface (125 km)", desc:"70° belly-first aerobraking above Valles Marineris."},
+  {ch:3, id:9, time:"02:20–02:29", lens:"28mm", tag:"64³ CFD", cls:"", title:"Detached Bow-Shock Inferno", desc:"Billig standoff shock, 3150K Blackbody & CN-violet glow."},
+  {ch:3, id:10, time:"02:29–02:39", lens:"42mm", tag:"COCKPIT", cls:"cockpit", title:"Crimson Plasma on Gold Visor", desc:"Red alert cabin, flickering plasma flood & live EDL MFD."},
+  {ch:3, id:11, time:"02:39–03:00", lens:"75mm", tag:"HEX TPS", cls:"", title:"Incandescent Hex Heatshield", desc:"Glowing honeycomb ceramic tiles shedding 99% orbital energy."},
+  {ch:4, id:12, time:"03:00–03:20", lens:"50mm", tag:"AERO", cls:"", title:"Flap Authority at 18 km", desc:"4 articulated flaps biting into dusty Martian sky."},
+  {ch:4, id:13, time:"03:20–03:40", lens:"65mm", tag:"FLIP", cls:"", title:"Belly-Flop & SRP Ignition", desc:"70° pitch flip + Pack Mach Shock Diamonds into wind."},
+  {ch:4, id:14, time:"03:40–04:00", lens:"85mm", tag:"16-BIT DEM", cls:"", title:"Jezero Delta Rising Below", desc:"Terraced mesas, paleochannel & 12,000 basalt boulders."},
+  {ch:5, id:15, time:"04:00–04:20", lens:"35mm", tag:"HOVER-SLAM", cls:"", title:"Final Descent & Leg Deploy", desc:"6 telescoping hydraulic legs lock over landing pad."},
+  {ch:5, id:16, time:"04:20–04:26", lens:"24mm", tag:"REGOLITH", cls:"", title:"Touchdown & Ballistic Plume", desc:"6,000 gravel & hematite grains arcing in 610 Pa CO2."},
+  {ch:5, id:17, time:"04:26–04:36", lens:"26mm", tag:"COCKPIT", cls:"cockpit", title:"Silence After Engine Cutoff", desc:"Crew gazes out panoramic windows as Martian dusk falls."},
+  {ch:5, id:18, time:"04:36–04:44", lens:"45mm", tag:"EVA", cls:"eva", title:"First Footsteps in Jezero", desc:"0.38G Martian gait, 18 bootprints & volumetric headlamps."},
+  {ch:5, id:19, time:"04:44–04:51", lens:"32mm", tag:"HABITAT", cls:"eva", title:"Jezero Base Dome & 6-Wheel Rover", desc:"Warm 3200K geodesic Kevlar dome, hydroponics & rover beams."},
+  {ch:5, id:20, time:"04:51–05:00", lens:"35mm", tag:"FINALE", cls:"eva", title:"Blue Sunset & Scientific Credits", desc:"Astronauts, Mars colony & ARES-IX vs Mie blue sunset + crawl."}
+];
+
+const grid = document.getElementById("shotsGrid");
+SHOTS.forEach(s => {
+  const el = document.createElement("div");
+  el.className = "shot";
+  el.innerHTML = `<div class="top"><span class="mono">CH${s.ch} · ${s.time} (${s.lens})</span><span class="tag ${s.cls} mono">${s.tag}</span></div>
+    <div style="font-weight:600;color:#fff;margin-bottom:3px">${s.title}</div>
+    <div style="color:var(--muted)">${s.desc}</div>`;
+  grid.appendChild(el);
+});
+
+// Live 4-Body Canvas Orbital Visualizer
+const canvas = document.getElementById("orbitCanvas");
+const ctx = canvas.getContext("2d");
+let simDay = 0.0;
+let playing = true;
+const daySlider = document.getElementById("daySlider");
+const playBtn = document.getElementById("playBtn");
+
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? "PAUSE" : "PLAY"; };
+daySlider.oninput = () => { simDay = parseFloat(daySlider.value); playing = false; playBtn.textContent = "PLAY"; drawOrbit(); };
+
+function drawOrbit() {
+  const W = canvas.width, H = canvas.height;
+  const cx = W * 0.5, cy = H * 0.52;
+  const scale = 104; // px per AU
+  const rE = 1.0, rM = 1.524;
+  const wE = (2 * Math.PI) / 365.25;
+  const wM = (2 * Math.PI) / 686.98;
+  const totalDays = 210.0;
+  const intercept = Math.PI * 0.96;
+  const mars0 = intercept - wM * totalDays;
+
+  ctx.clearRect(0, 0, W, H);
+  // Subtle polar grid
+  ctx.strokeStyle = "#122038";
+  ctx.lineWidth = 1;
+  [0.5, 1.0, 1.524].forEach(r => {
+    ctx.beginPath(); ctx.arc(cx, cy, r * scale, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  // Earth & Mars orbits
+  ctx.strokeStyle = "rgba(45,215,255,0.45)";
+  ctx.beginPath(); ctx.arc(cx, cy, rE * scale, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,95,52,0.45)";
+  ctx.beginPath(); ctx.arc(cx, cy, rM * scale, 0, Math.PI * 2); ctx.stroke();
+
+  // Transfer Ellipse Arc
+  ctx.strokeStyle = "rgba(52,235,145,0.75)";
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const u = i / 100;
+    const th = u * intercept;
+    const r = rE + (rM - rE) * (0.5 - 0.5 * Math.cos(u * Math.PI));
+    const px = cx + r * Math.cos(th) * scale;
+    const py = cy - r * Math.sin(th) * scale;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Sun
+  const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 20);
+  grad.addColorStop(0, "#fff8d6");
+  grad.addColorStop(0.4, "#ffaa22");
+  grad.addColorStop(1, "rgba(255,140,0,0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
+
+  // Planets & ARES-IX at simDay
+  const u = simDay / totalDays;
+  const thE = wE * simDay;
+  const thM = mars0 + wM * simDay;
+  const thS = u * intercept;
+  const rS = rE + (rM - rE) * (0.5 - 0.5 * Math.cos(u * Math.PI));
+
+  const ex = rE * Math.cos(thE), ey = rE * Math.sin(thE);
+  const mx = rM * Math.cos(thM), my = rM * Math.sin(thM);
+  const sx = rS * Math.cos(thS), sy = rS * Math.sin(thS);
+
+  // Radio Comms Link Line (Earth <-> ARES-IX)
+  ctx.strokeStyle = "rgba(45,215,255,0.28)";
+  ctx.beginPath();
+  ctx.moveTo(cx + ex * scale, cy - ey * scale);
+  ctx.lineTo(cx + sx * scale, cy - sy * scale);
+  ctx.stroke();
+
+  // Draw Earth
+  ctx.fillStyle = "#3ba3ff";
+  ctx.beginPath(); ctx.arc(cx + ex * scale, cy - ey * scale, 6.5, 0, Math.PI * 2); ctx.fill();
+  // Draw Mars
+  ctx.fillStyle = "#eb5c34";
+  ctx.beginPath(); ctx.arc(cx + mx * scale, cy - my * scale, 5.8, 0, Math.PI * 2); ctx.fill();
+  // Draw ARES-IX
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(cx + sx * scale, cy - sy * scale, 4.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#34eb91";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx + sx * scale, cy - sy * scale, 8.5, 0, Math.PI * 2); ctx.stroke();
+
+  // Live Telemetry Computations
+  const dEarthAU = Math.hypot(sx - ex, sy - ey);
+  const commsMin = (dEarthAU * 149597870.7) / 299792.458 / 60.0;
+  const irr = 1361.0 / (rS * rS);
+  const velKms = Math.sqrt(1.3271244e11 * (2.0 / (rS * 1.496e8) - 1.0 / (1.318 * 1.496e8)));
+
+  document.getElementById("dayReadout").textContent = `DAY ${String(Math.round(simDay)).padStart(3,"0")} / 210`;
+  document.getElementById("telAU").textContent = `${rS.toFixed(3)} AU`;
+  document.getElementById("telIrr").textContent = `${Math.round(irr)} W/m²`;
+  document.getElementById("telComms").textContent = `${commsMin.toFixed(2)} min`;
+  document.getElementById("telVel").textContent = `${velKms.toFixed(2)} km/s`;
+}
+
+function tick() {
+  if (playing) {
+    simDay = (simDay + 0.35) % 210.5;
+    daySlider.value = simDay;
+    drawOrbit();
+  }
+  requestAnimationFrame(tick);
+}
+
+// Config Builder & GitHub CLI Generator
+function buildConfigObject() {
+  return {
+    mission_name: "RED HORIZON: 210 Days to Dust",
+    spacecraft_id: "ARES-IX",
+    physics: {
+      leo_altitude_km: 408.0,
+      transfer_days: 210.0,
+      entry_velocity_ms: 7250.0,
+      entry_flight_path_deg: parseFloat(document.getElementById("inGamma").value),
+      entry_mass_kg: 165000.0,
+      tps_emissivity: parseFloat(document.getElementById("inEps").value),
+      nose_radius_m: 4.5,
+      regolith_particles: 6000
+    },
+    cinematography: {
+      agx_exposure: parseFloat(document.getElementById("inExp").value),
+      cam_shake_multiplier: parseFloat(document.getElementById("inShake").value),
+      lens_scale: 1.0,
+      kodak_grain: parseFloat(document.getElementById("inGrain").value),
+      kodak_halation: parseFloat(document.getElementById("inHal").value),
+      panavision_lens_flare: 0.22,
+      enable_dust_devils: true
+    }
+  };
+}
+
+function syncUI() {
+  document.getElementById("vGamma").textContent = `${parseFloat(document.getElementById("inGamma").value).toFixed(1)}°`;
+  document.getElementById("vEps").textContent = parseFloat(document.getElementById("inEps").value).toFixed(2);
+  document.getElementById("vExp").textContent = parseFloat(document.getElementById("inExp").value).toFixed(2);
+  document.getElementById("vShake").textContent = `${parseFloat(document.getElementById("inShake").value).toFixed(2)}x`;
+  document.getElementById("vHal").textContent = parseFloat(document.getElementById("inHal").value).toFixed(2);
+  document.getElementById("vGrain").textContent = parseFloat(document.getElementById("inGrain").value).toFixed(3);
+
+  const ch = document.getElementById("selCh").value;
+  const [nLang, sMode] = document.getElementById("selLang").value.split("|");
+  const cli = `gh workflow run render_chapter.yml \\
+  -f chapter=${ch} \\
+  -f texture_preset=4k \\
+  -f quality_mode=cinema_1080p_60fps \\
+  -f narration_lang=${nLang} \\
+  -f subtitle_mode=${sMode} \\
+  -f enable_kodak_post=true \\
+  -f enable_hud=true \\
+  -f cinemascope_crop=true`;
+  document.getElementById("cliBox").textContent = cli;
+}
+
+["inGamma","inEps","inExp","inShake","inHal","inGrain","selCh","selLang"].forEach(id => {
+  document.getElementById(id).addEventListener("input", syncUI);
+});
+
+document.getElementById("dlConfigBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(buildConfigObject(), null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mission_config.json";
+  a.click();
+};
+
+document.getElementById("copyCliBtn").onclick = () => {
+  navigator.clipboard.writeText(document.getElementById("cliBox").textContent);
+  document.getElementById("copyCliBtn").textContent = "COPIED!";
+  setTimeout(() => document.getElementById("copyCliBtn").textContent = "COPY GITHUB WORKFLOW CLI", 1500);
+};
+
+syncUI();
+drawOrbit();
+tick();
+</script>
+</body>
+</html>

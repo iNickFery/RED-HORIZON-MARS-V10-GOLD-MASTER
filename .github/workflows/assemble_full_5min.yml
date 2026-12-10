@@ -1,0 +1,99 @@
+name: RED HORIZON V10 GOLD MASTER - Assemble Full 5-Minute 60fps Master & GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      ch1_run_id:
+        description: "Workflow Run ID for Chapter 1"
+        required: true
+      ch2_run_id:
+        description: "Workflow Run ID for Chapter 2"
+        required: true
+      ch3_run_id:
+        description: "Workflow Run ID for Chapter 3"
+        required: true
+      ch4_run_id:
+        description: "Workflow Run ID for Chapter 4"
+        required: true
+      ch5_run_id:
+        description: "Workflow Run ID for Chapter 5"
+        required: true
+      publish_github_release:
+        description: "Automatically Publish Tagged GitHub Release with Full 5-Min MP4 & Dossiers"
+        required: true
+        default: false
+        type: boolean
+      release_tag:
+        description: "GitHub Release Tag (when publish_github_release is true)"
+        required: false
+        default: "v10.0-red-horizon-gold-master"
+
+jobs:
+  stitch-5min-master:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends ffmpeg gh
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: RED_HORIZON_V10_CH1_60FPS_MASTER
+          run-id: ${{ inputs.ch1_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./chapters
+      - uses: actions/download-artifact@v4
+        with:
+          name: RED_HORIZON_V10_CH2_60FPS_MASTER
+          run-id: ${{ inputs.ch2_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./chapters
+      - uses: actions/download-artifact@v4
+        with:
+          name: RED_HORIZON_V10_CH3_60FPS_MASTER
+          run-id: ${{ inputs.ch3_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./chapters
+      - uses: actions/download-artifact@v4
+        with:
+          name: RED_HORIZON_V10_CH4_60FPS_MASTER
+          run-id: ${{ inputs.ch4_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./chapters
+      - uses: actions/download-artifact@v4
+        with:
+          name: RED_HORIZON_V10_CH5_60FPS_MASTER
+          run-id: ${{ inputs.ch5_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./chapters
+
+      - name: Lossless 5-Minute 60fps IMAX Master Concatenation (18,000 Frames)
+        run: |
+          cat << 'EOF' > concat_list.txt
+          file 'chapters/RED_HORIZON_V10_CH1_60FPS.mp4'
+          file 'chapters/RED_HORIZON_V10_CH2_60FPS.mp4'
+          file 'chapters/RED_HORIZON_V10_CH3_60FPS.mp4'
+          file 'chapters/RED_HORIZON_V10_CH4_60FPS.mp4'
+          file 'chapters/RED_HORIZON_V10_CH5_60FPS.mp4'
+          EOF
+
+          ffmpeg -y -f concat -safe 0 -i concat_list.txt -c copy             -movflags +faststart             RED_HORIZON_V10_FULL_5MIN_60FPS_IMAX_MASTER.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RED_HORIZON_V10_FULL_5MIN_60FPS_IMAX_MASTER
+          path: |
+            RED_HORIZON_V10_FULL_5MIN_60FPS_IMAX_MASTER.mp4
+            chapters/*CONTACT_SHEET.png
+            chapters/*PHYSICS_DOSSIER.pdf
+          retention-days: 90
+
+      - name: Publish Optional GitHub Release
+        if: inputs.publish_github_release == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ inputs.release_tag }}"             RED_HORIZON_V10_FULL_5MIN_60FPS_IMAX_MASTER.mp4             chapters/RED_HORIZON_V10_CH*_CONTACT_SHEET.png             chapters/RED_HORIZON_CH*_PHYSICS_DOSSIER.pdf             --title "RED HORIZON V10 GOLD MASTER: 210 Days to Dust (5-Min 60fps IMAX Master)"             --notes "100% Pure-Code Documentary Engine: 4-Body RK4 + J2 LEO + 64^3 CFD + 4K/8K PBR + Kodak 65mm Post + 20x Ubuntu 26.04 Workers."

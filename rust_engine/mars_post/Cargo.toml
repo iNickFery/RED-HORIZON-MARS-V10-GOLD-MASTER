@@ -1,0 +1,8 @@
+[package]
+name = "mars_post"
+version = "5.0.0"
+edition = "2021"
+
+[dependencies]
+rayon = "1.10"
+png = "0.17"

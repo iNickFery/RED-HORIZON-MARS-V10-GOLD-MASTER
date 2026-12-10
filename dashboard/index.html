@@ -239,18 +239,28 @@
         <input id="inGrain" type="range" min="0.000" max="0.040" step="0.001" value="0.015">
       </div>
       <div class="field">
-        <label>Ultra-Safe Stage (1–10, ≤100 f/w)</label>
+        <label>Ultra-Light Render Part (1–20)</label>
         <select id="selCh">
-          <option value="1" selected>Stage 1 — Ch 1A (LEO, Aurora & TMI Ignition)</option>
-          <option value="2">Stage 2 — Ch 1B (Flight Deck 2.5G & Escape)</option>
-          <option value="3">Stage 3 — Ch 2A (4-Body Silence & Cryo-Steel)</option>
-          <option value="4">Stage 4 — Ch 2B (Deep Space, Phobos & Mars)</option>
-          <option value="5">Stage 5 — Ch 3A (Mach 28 Bow-Shock Inferno)</option>
-          <option value="6">Stage 6 — Ch 3B (Cockpit Plasma & Hex TPS)</option>
-          <option value="7">Stage 7 — Ch 4A (18km Flaps & Belly-Flop)</option>
-          <option value="8">Stage 8 — Ch 4B (SRP Diamonds & Jezero DEM)</option>
-          <option value="9">Stage 9 — Ch 5A (Hover-Slam & 6k Regolith)</option>
-          <option value="10">Stage 10 — Ch 5B (Cockpit, EVA, Habitat & Sunset)</option>
+          <option value="1" selected>Part 01 — Ch 1A (LEO Gateway & Aurora)</option>
+          <option value="2">Part 02 — Ch 1B (6-Raptor TMI Ignition)</option>
+          <option value="3">Part 03 — Ch 1C (Flight Deck 2.5G Pull)</option>
+          <option value="4">Part 04 — Ch 1D (Earth Escape)</option>
+          <option value="5">Part 05 — Ch 2A (4-Body Silence & Stars)</option>
+          <option value="6">Part 06 — Ch 2B (Cryo-Steel 4K Macro)</option>
+          <option value="7">Part 07 — Ch 2C (Phobos & Mars Reveal)</option>
+          <option value="8">Part 08 — Ch 3A (Entry 125 km, Mach 28)</option>
+          <option value="9">Part 09 — Ch 3B (Detached Bow-Shock CFD)</option>
+          <option value="10">Part 10 — Ch 3C (Cockpit Plasma Alert)</option>
+          <option value="11">Part 11 — Ch 3D (Hex TPS Glow)</option>
+          <option value="12">Part 12 — Ch 4A (18 km Aero Flaps)</option>
+          <option value="13">Part 13 — Ch 4B (Belly-Flop Flip)</option>
+          <option value="14">Part 14 — Ch 4C (SRP Shock Diamonds)</option>
+          <option value="15">Part 15 — Ch 4D (Jezero Delta & Dust Devils)</option>
+          <option value="16">Part 16 — Ch 5A (200m Hover-Slam & Legs)</option>
+          <option value="17">Part 17 — Ch 5B (Touchdown & 6k Regolith)</option>
+          <option value="18">Part 18 — Ch 5C (Cockpit Silence)</option>
+          <option value="19">Part 19 — Ch 5D (EVA Footsteps & Habitat)</option>
+          <option value="20">Part 20 — Ch 5E (Blue Sunset & Credits)</option>
         </select>
       </div>
       <div class="field">
@@ -463,7 +473,7 @@ function syncUI() {
   const cli = `gh workflow run render_chapter.yml \\
   -f stage=${ch} \\
   -f texture_preset=4k \\
-  -f quality_mode=cinema_1080p_60fps \\
+  -f quality_mode=fast_1080p_60fps \\
   -f narration_lang=${nLang} \\
   -f subtitle_mode=${sMode} \\
   -f enable_kodak_post=true \\

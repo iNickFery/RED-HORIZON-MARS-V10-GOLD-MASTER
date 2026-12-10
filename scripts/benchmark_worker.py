@@ -1,4 +1,4 @@
-"""RED HORIZON V10.4 — Ultra-Safe 10-Stage (<=100 f/w) × 20-Worker GitHub Actions Render Time Estimator.
+"""RED HORIZON V10.6 — Ultra-Light 20-Part × 20-Worker GitHub Actions Render Time Estimator.
 Models Cycles CPU + OpenImageDenoise + Rust mars_post wall-clock time per shard on
 Ubuntu 26.04 GitHub Runners (4 vCPU, 16 GB RAM, 345 min safety ceiling)."""
 import argparse
@@ -10,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stage_map import STAGES, get_stage_info
 
 PRESETS = {
-    "preview_720p_60fps": {"res_x": 1280, "res_y": 720, "samples": 20, "base_sec_per_frame_4vcpu": 18.0},
+    "preview_720p_60fps": {"res_x": 1280, "res_y": 720,  "samples": 20, "base_sec_per_frame_4vcpu": 18.0},
+    "fast_1080p_60fps":   {"res_x": 1920, "res_y": 1080, "samples": 24, "base_sec_per_frame_4vcpu": 31.0},
     "cinema_1080p_60fps": {"res_x": 1920, "res_y": 1080, "samples": 44, "base_sec_per_frame_4vcpu": 58.0},
     "master_4k_60fps":    {"res_x": 3840, "res_y": 2160, "samples": 64, "base_sec_per_frame_4vcpu": 195.0},
 }
@@ -31,7 +32,7 @@ def estimate_stage(stage_id: int, preset_name: str, workers: int = 20):
 
     sec_per_frame = p["base_sec_per_frame_4vcpu"] * mult + 0.45
     worker_min = (frames_per_worker * sec_per_frame) / 60.0
-    total_wall_min = 4.5 + worker_min + 3.0
+    total_wall_min = 4.0 + worker_min + 2.5
     fits_github_limit = worker_min < 330.0
 
     return {
@@ -59,14 +60,14 @@ def main():
         print(json.dumps(plans, indent=2))
         return
 
-    print(f"RED HORIZON V10.4 — Ultra-Safe 10-Stage (<=100 f/w) × {args.workers}-Worker Ubuntu 26.04 Plan ({args.preset})")
+    print(f"RED HORIZON V10.6 — Ultra-Light 20-Part × {args.workers}-Worker Ubuntu 26.04 Plan ({args.preset})")
     print("-" * 92)
-    print(f"{'Stage':<8} {'Ch':<4} {'Frames':<12} {'F/Worker':<10} {'Sec/F':<8} {'Worker (m)':<12} {'Total':<10} {'6h Safe?'}")
+    print(f"{'Part':<8} {'Ch':<4} {'Frames':<12} {'F/Worker':<10} {'Sec/F':<8} {'Worker (m)':<12} {'Total':<10} {'6h Safe?'}")
     print("-" * 92)
     for pl in plans:
-        safe = "YES (SAFE)" if pl["github_6h_limit_safe"] else "NO"
+        safe = "YES (FAST)" if pl["est_worker_minutes"] < 90.0 else ("YES (SAFE)" if pl["github_6h_limit_safe"] else "NO")
         print(
-            f"Stg {pl['stage']:<4} {pl['chapter']:<4} {pl['frame_range']:<12} {pl['frames_per_worker']:<10} "
+            f"Pt {pl['stage']:02d}    {pl['chapter']:<4} {pl['frame_range']:<12} {pl['frames_per_worker']:<10} "
             f"{pl['est_sec_per_frame']:<8} {pl['est_worker_minutes']:<12} {pl['est_total_wall_minutes']:<8}m  {safe}"
         )
 

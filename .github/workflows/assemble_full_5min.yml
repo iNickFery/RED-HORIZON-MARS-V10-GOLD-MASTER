@@ -1,38 +1,13 @@
-name: RED HORIZON V10.4 ULTRA-SAFE 10-STAGE - Assemble Full 5-Minute 60fps Master & GitHub Release
+name: RED HORIZON V10.7 SEAMLESS 20-PART - Auto-Assemble Full 5-Minute 60fps Master
 
 on:
   workflow_dispatch:
     inputs:
-      stage1_run_id:
-        description: "Run ID for Stage 1 (Ch 1A: LEO Gateway, Aurora & TMI Ignition)"
-        required: true
-      stage2_run_id:
-        description: "Run ID for Stage 2 (Ch 1B: Flight Deck 2.5G Pull & Earth Escape)"
-        required: true
-      stage3_run_id:
-        description: "Run ID for Stage 3 (Ch 2A: 4-Body Heliocentric Silence & Cryo-Steel)"
-        required: true
-      stage4_run_id:
-        description: "Run ID for Stage 4 (Ch 2B: Deep-Space Glide, Phobos & Mars Reveal)"
-        required: true
-      stage5_run_id:
-        description: "Run ID for Stage 5 (Ch 3A: Mach 28 Entry & Bow-Shock Inferno)"
-        required: true
-      stage6_run_id:
-        description: "Run ID for Stage 6 (Ch 3B: Flight Deck Plasma Alert & Hex TPS)"
-        required: true
-      stage7_run_id:
-        description: "Run ID for Stage 7 (Ch 4A: 18 km Aero Flaps & Belly-Flop Flip)"
-        required: true
-      stage8_run_id:
-        description: "Run ID for Stage 8 (Ch 4B: SRP Mach Diamonds & Jezero Delta)"
-        required: true
-      stage9_run_id:
-        description: "Run ID for Stage 9 (Ch 5A: Hover-Slam, Touchdown & 6k Regolith)"
-        required: true
-      stage10_run_id:
-        description: "Run ID for Stage 10 (Ch 5B: Cockpit, EVA, Habitat & Blue Sunset)"
-        required: true
+      stage_run_ids_override:
+        description: "Optional: Leave EMPTY to auto-collect latest successful Parts 1..20! (Or pass '1=RUNID,5=RUNID' overrides)"
+        required: false
+        default: ""
+        type: string
       publish_github_release:
         description: "Automatically Publish Tagged GitHub Release with Full 5-Min MP4 & Dossiers"
         required: true
@@ -41,7 +16,8 @@ on:
       release_tag:
         description: "GitHub Release Tag (when publish_github_release is true)"
         required: false
-        default: "v10.4-red-horizon-10stage-master"
+        default: "v10.7-red-horizon-20part-seamless"
+        type: string
 
 jobs:
   stitch-5min-master:
@@ -52,87 +28,33 @@ jobs:
       actions: read
       contents: write
     steps:
-      - run: apt-get update && apt-get install -y --no-install-recommends ffmpeg gh
+      - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE1_60FPS_MASTER
-          run-id: ${{ inputs.stage1_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE2_60FPS_MASTER
-          run-id: ${{ inputs.stage2_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE3_60FPS_MASTER
-          run-id: ${{ inputs.stage3_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE4_60FPS_MASTER
-          run-id: ${{ inputs.stage4_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE5_60FPS_MASTER
-          run-id: ${{ inputs.stage5_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE6_60FPS_MASTER
-          run-id: ${{ inputs.stage6_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE7_60FPS_MASTER
-          run-id: ${{ inputs.stage7_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE8_60FPS_MASTER
-          run-id: ${{ inputs.stage8_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE9_60FPS_MASTER
-          run-id: ${{ inputs.stage9_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
-      - uses: actions/download-artifact@v4
-        with:
-          name: RED_HORIZON_V10_STAGE10_60FPS_MASTER
-          run-id: ${{ inputs.stage10_run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: ./stages
+      - name: Install FFmpeg, GitHub CLI & Python on Ubuntu 26.04
+        run: apt-get update && apt-get install -y --no-install-recommends ffmpeg gh python3 ca-certificates
 
-      - name: Lossless Video + Seamless Audio 10-Stage 5-Minute 60fps Master Concatenation (18,000 Frames)
+      - name: Auto-Collect All 20 Stage Master Artifacts (Parts 1..20)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat << 'EOF' > concat_list.txt
-          file 'stages/RED_HORIZON_V10_STAGE1_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE2_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE3_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE4_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE5_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE6_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE7_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE8_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE9_60FPS.mp4'
-          file 'stages/RED_HORIZON_V10_STAGE10_60FPS.mp4'
-          EOF
+          python3 scripts/fetch_stage_artifacts.py \
+            --repo "${{ github.repository }}" \
+            --outdir ./stages \
+            --total-stages 20 \
+            --overrides "${{ inputs.stage_run_ids_override }}"
 
-          # Lossless video copy (-c:v copy) + clean continuous 320k AAC audio for zero splice artifacts!
-          ffmpeg -y -f concat -safe 0 -i concat_list.txt \
-            -c:v copy -c:a aac -b:a 320k -ar 48000 \
+      - name: Bit-Exact PCM Audio Stitch + Lossless Video 20-Part Concatenation (18,000 Frames)
+        run: |
+          python3 scripts/stitch_lossless_wav.py \
+            --stages-dir ./stages \
+            --wav-out full_5min_master.wav \
+            --concat-out video_concat.txt
+
+          # Video-only lossless copy (-map 0:v:0 -c:v copy) + single-pass AAC on bit-exact 5-min PCM WAV!
+          ffmpeg -y -f concat -safe 0 -i video_concat.txt -i full_5min_master.wav \
+            -map 0:v:0 -map 1:a:0 \
+            -c:v copy -video_track_timescale 60000 \
+            -c:a aac -b:a 320k -ar 48000 -shortest \
             -movflags +faststart \
             RED_HORIZON_V10_FULL_5MIN_60FPS_IMAX_MASTER.mp4
 
@@ -154,5 +76,5 @@ jobs:
             RED_HORIZON_V10_FULL_5MIN_60FPS_IMAX_MASTER.mp4 \
             stages/RED_HORIZON_V10_STAGE*_CONTACT_SHEET.png \
             stages/RED_HORIZON_STAGE*_PHYSICS_DOSSIER.pdf \
-            --title "RED HORIZON V10.4: 210 Days to Dust (5-Min 60fps 10-Stage IMAX Master)" \
-            --notes "100% Pure-Code Documentary Engine: 4-Body RK4 + J2 LEO + 64^3 CFD + 4K/8K PBR + Kodak 65mm Post + Ultra-Safe 10-Stage (<=100 f/w) × 20x Ubuntu 26.04 Workers."
+            --title "RED HORIZON V10.6: 210 Days to Dust (5-Min 60fps 20-Part IMAX Master)" \
+            --notes "100% Pure-Code Documentary Engine: 4-Body RK4 + J2 LEO + 64^3 CFD + 4K/8K PBR + Kodak 65mm Post + Ultra-Light 20-Part × 20x Ubuntu 26.04 Workers."

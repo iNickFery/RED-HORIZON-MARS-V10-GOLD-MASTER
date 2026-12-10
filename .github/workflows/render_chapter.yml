@@ -1,10 +1,10 @@
-name: RED HORIZON V10.5 ULTRA-SAFE 10-STAGE - Render Stage (1 to 10, <=100 f/w) on 20x Ubuntu 26.04
+name: RED HORIZON V10.7 SEAMLESS 20-PART - Render Part (1 to 20, ~35-60m) on 20x Ubuntu 26.04
 
 on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "Select Ultra-Safe Render Stage (1 to 10 — max 100 frames/worker across 20 workers!)"
+        description: "Select Render Part (1 to 20 — 32..70 frames/worker, ~25-60 min on 1080p!)"
         required: true
         default: "1"
         type: choice
@@ -19,6 +19,16 @@ on:
           - "8"
           - "9"
           - "10"
+          - "11"
+          - "12"
+          - "13"
+          - "14"
+          - "15"
+          - "16"
+          - "17"
+          - "18"
+          - "19"
+          - "20"
       texture_preset:
         description: "Rust mars_texgen Baked PBR & HDRI Resolution"
         required: true
@@ -28,10 +38,11 @@ on:
       quality_mode:
         description: "Cycles Render Resolution & Samples Preset"
         required: true
-        default: "cinema_1080p_60fps"
+        default: "fast_1080p_60fps"
         type: choice
         options:
           - preview_720p_60fps
+          - fast_1080p_60fps
           - cinema_1080p_60fps
           - master_4k_60fps
       narration_lang:
@@ -62,7 +73,7 @@ on:
         default: true
         type: boolean
       enable_imax_credits:
-        description: "Overlay IMAX Opening Title (Stage 1) & Scientific End Credits Crawl (Stage 10)"
+        description: "Overlay IMAX Opening Title (Part 1) & Scientific End Credits Crawl (Part 20)"
         required: true
         default: true
         type: boolean
@@ -73,7 +84,7 @@ env:
 
 jobs:
   # ============================================================================
-  # JOB 1: Resolve Stage (1..10) + 5 Rust Engines + Preflight Audit + Live MFD
+  # JOB 1: Resolve Part (1..20) + 5 Rust Engines + Preflight Audit + Live MFD
   # ============================================================================
   rust-simulation-and-baking:
     runs-on: ubuntu-latest
@@ -95,7 +106,7 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
 
-      - name: Resolve Ultra-Safe 10-Stage Parameters
+      - name: Resolve Ultra-Light 20-Part Parameters
         id: stage_meta
         run: |
           eval "$(python3 scripts/stage_map.py --stage "${{ inputs.stage }}" --shell)"
@@ -179,7 +190,7 @@ jobs:
           compression-level: 3
 
   # ============================================================================
-  # JOB 2: 20-Worker Parallel Cycles Render (80 to 100 Frames/Worker — Ultra Safe!)
+  # JOB 2: 20-Worker Parallel Cycles Render (32 to 70 Frames/Worker — Ultra Fast & Safe!)
   # ============================================================================
   render-matrix:
     needs: rust-simulation-and-baking
@@ -232,6 +243,8 @@ jobs:
           case "${{ inputs.quality_mode }}" in
             preview_720p_60fps)
               RES_X=1280; RES_Y=720; SAMPLES=20 ;;
+            fast_1080p_60fps)
+              RES_X=1920; RES_Y=1080; SAMPLES=24 ;;
             master_4k_60fps)
               RES_X=3840; RES_Y=2160; SAMPLES=64 ;;
             *)
@@ -350,16 +363,21 @@ jobs:
             -i "cache/stage_audio.wav" \
             -vf "$VF_CHAIN" \
             -c:v libx264 -profile:v high10 -pix_fmt yuv420p10le -crf 14 -preset slow \
+            -video_track_timescale 60000 \
             -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
-            -c:a aac -b:a 320k -ar 48000 \
+            -c:a aac -b:a 320k -ar 48000 -shortest \
             -movflags +faststart \
             "RED_HORIZON_V10_STAGE${{ inputs.stage }}_60FPS.mp4"
+
+          # Preserve bit-exact uncompressed 48kHz PCM WAV for click-free, zero-drift 5-min assembly
+          cp "cache/stage_audio.wav" "RED_HORIZON_V10_STAGE${{ inputs.stage }}_AUDIO.wav"
 
       - uses: actions/upload-artifact@v4
         with:
           name: RED_HORIZON_V10_STAGE${{ inputs.stage }}_60FPS_MASTER
           path: |
             RED_HORIZON_V10_STAGE${{ inputs.stage }}_60FPS.mp4
+            RED_HORIZON_V10_STAGE${{ inputs.stage }}_AUDIO.wav
             RED_HORIZON_V10_STAGE${{ inputs.stage }}_CONTACT_SHEET.png
             cache/RED_HORIZON_STAGE${{ inputs.stage }}_CH*_PHYSICS_DOSSIER.pdf
             cache/RED_HORIZON_SCREENPLAY_5MIN.md

@@ -5,15 +5,16 @@ def configure_cinema_cycles(scene, samples: int, res_x: int, res_y: int, fps: in
     scene.cycles.device = 'CPU'
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.022
+    fast_mode = samples <= 28
+    scene.cycles.adaptive_threshold = 0.032 if fast_mode else 0.022
     scene.cycles.use_denoising = True
     scene.cycles.denoiser = 'OPENIMAGEDENOISE'
-    scene.cycles.max_bounces = 8
-    scene.cycles.diffuse_bounces = 3
-    scene.cycles.glossy_bounces = 4
+    scene.cycles.max_bounces = 6 if fast_mode else 8
+    scene.cycles.diffuse_bounces = 2 if fast_mode else 3
+    scene.cycles.glossy_bounces = 3 if fast_mode else 4
     scene.cycles.transmission_bounces = 4
-    scene.cycles.volume_bounces = 2
-    scene.cycles.volume_step_rate = 1.25
+    scene.cycles.volume_bounces = 1 if fast_mode else 2
+    scene.cycles.volume_step_rate = 1.65 if fast_mode else 1.25
     scene.cycles.sample_clamp_indirect = 9.0
 
     scene.render.use_motion_blur = True
